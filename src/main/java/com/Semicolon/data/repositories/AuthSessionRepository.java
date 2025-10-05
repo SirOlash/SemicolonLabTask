@@ -8,5 +8,6 @@ import java.util.UUID;
 
 public interface AuthSessionRepository extends JpaRepository <AuthSession, UUID>{
     Optional<AuthSession> findBySessionId(String sessionId);
+//    AuthSession findBySessionId(String sessionId);
 
 }

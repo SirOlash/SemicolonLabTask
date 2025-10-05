@@ -1,9 +1,11 @@
 package com.Semicolon.services.auth;
 
 import com.Semicolon.data.models.AuthSession;
+import com.Semicolon.data.models.RefreshToken;
 import com.Semicolon.data.models.TalentUser;
 import com.Semicolon.data.models.UserStatus;
 import com.Semicolon.data.repositories.AuthSessionRepository;
+import com.Semicolon.data.repositories.RefreshTokenRepository;
 import com.Semicolon.data.repositories.TalentUserRepository;
 import com.Semicolon.dto.request.LoginRequest;
 import com.Semicolon.dto.response.LoginResponse;
@@ -25,17 +27,21 @@ public class LoginService {
     private final TalentUserRepository userRepo;
     private final AuthSessionRepository sessionRepo;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
+    private final RefreshTokenRepository refreshRepo;
     private final ConcurrentHashMap<String, Attempt> attempts = new ConcurrentHashMap<>();
 
     private static final int MAX_ATTEMPTS = 5;
     private static final int WINDOW_MINUTES = 15;
     private static final int LOCK_MINUTES = 15;
     private static final long SESSION_DAYS = 7L;
+    private static final long REFRESH_DAYS = 30L;
 
-    public LoginService(TalentUserRepository userRepo, AuthSessionRepository sessionRepo) {
+    public LoginService(TalentUserRepository userRepo,
+                        AuthSessionRepository sessionRepo,
+                        RefreshTokenRepository refreshRepo) {
         this.userRepo = userRepo;
         this.sessionRepo = sessionRepo;
+        this.refreshRepo = refreshRepo;
     }
 
     @Transactional
@@ -59,7 +65,6 @@ public class LoginService {
         }
 
         if (user.getStatus() != UserStatus.VERIFIED) {
-            // Do NOT count this as a failed credential attempt (business choice)
             throw new EmailNotVerifiedException();
         }
 
@@ -76,7 +81,64 @@ public class LoginService {
 
         sessionRepo.save(s);
 
-        return new LoginResponse("Login successful", sessionId);
+        String refreshToken = UUID.randomUUID().toString();
+        Instant refreshExpires = Instant.now().plus(REFRESH_DAYS, ChronoUnit.DAYS);
+
+        RefreshToken rt = new RefreshToken();
+        rt.setToken(refreshToken);
+        rt.setSession(s);
+        rt.setExpiresAt(refreshExpires);
+        rt.setRevoked(false);
+        refreshRepo.save(rt);
+
+        return new LoginResponse("Login successful", sessionId, refreshToken);
+    }
+
+    @Transactional
+    public LoginResponse refresh(String providedRefreshToken) {
+        RefreshToken existing = refreshRepo.findByToken(providedRefreshToken)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        if (existing.isRevoked() || existing.getExpiresAt().isBefore(Instant.now())) {
+            // either revoked or expired
+            throw new InvalidCredentialsException();
+        }
+
+        // revoke the used refresh token
+        existing.setRevoked(true);
+        refreshRepo.save(existing);
+
+        // rotate: issue new sessionId (update session) and new refresh token
+        AuthSession session = existing.getSession();
+        String newSessionId = UUID.randomUUID().toString();
+        session.setSessionId(newSessionId);
+        session.setExpiresAt(Instant.now().plus(SESSION_DAYS, ChronoUnit.DAYS));
+        sessionRepo.save(session);
+
+        String newRefreshToken = UUID.randomUUID().toString();
+        RefreshToken rt = new RefreshToken();
+        rt.setToken(newRefreshToken);
+        rt.setSession(session);
+        rt.setExpiresAt(Instant.now().plus(REFRESH_DAYS, ChronoUnit.DAYS));
+        rt.setRevoked(false);
+        refreshRepo.save(rt);
+
+        return new LoginResponse("Token refreshed", newSessionId, newRefreshToken);
+    }
+
+//    Logout: revoke session and any refresh tokens tied to the session.
+    @Transactional
+    public void logoutBySessionId(String sessionId) {
+        Optional<AuthSession> sOpt = sessionRepo.findBySessionId(sessionId);
+        if (sOpt.isPresent()) {
+            AuthSession s = sOpt.get();
+            s.setRevoked(true);
+            sessionRepo.save(s);
+            // revoke all refresh tokens for that session
+            refreshRepo.findAll().stream()
+                    .filter(r -> r.getSession().getId().equals(s.getId()))
+                    .forEach(r -> { r.setRevoked(true); refreshRepo.save(r); });
+        }
     }
 
     /* -------------------- attempt helper methods -------------------- */

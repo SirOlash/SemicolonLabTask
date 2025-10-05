@@ -1,6 +1,7 @@
 package com.Semicolon.data.models;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import java.util.UUID;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "talent_profiles",
         uniqueConstraints = @UniqueConstraint(columnNames = "user_id"))
@@ -24,35 +26,42 @@ public class TalentProfile {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private TalentUser user;
 
-    private String transcript;
+    @Column(name = "statement_of_purpose", length = 2000)
     private String statementOfPurpose;
 
-    @Column(nullable = false, updatable = false)
+    @Column(length = 1024)
+    private String transcript;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "updated_at")
     private Instant updatedAt;
 
     @PrePersist
-    void onCreate() { this.createdAt = Instant.now(); }
+    void onCreate() {
+        createdAt = Instant.now();
+        updatedAt = createdAt;
+    }
 
     @PreUpdate
-    void onUpdate() { this.updatedAt = Instant.now(); }
-
-    @Transient
-    public int getCompletenessPercent() {
-        boolean t = transcript != null && !transcript.isBlank();
-        boolean s = statementOfPurpose != null && !statementOfPurpose.isBlank();
-        if (t && s) return 100;
-        if (t || s) return 50;
-        return 0;
+    void onUpdate() {
+        updatedAt = Instant.now();
     }
 
     @Transient
-    public List<String> getMissingFields() {
+    public int getCompleteness() {
+        int filled = 0;
+        if (statementOfPurpose != null && !statementOfPurpose.isBlank()) filled++;
+        if (transcript != null && !transcript.isBlank()) filled++;
+        return (filled == 2) ? 100 : (filled == 1 ? 50 : 0);
+    }
+
+    @Transient
+    public List<String> getMissing() {
         List<String> missing = new ArrayList<>();
+        if (statementOfPurpose == null || statementOfPurpose.isBlank()) missing.add("statementOfPurpose");
         if (transcript == null || transcript.isBlank()) missing.add("transcript");
-        if (statementOfPurpose == null || statementOfPurpose.isBlank())
-            missing.add("statementOfPurpose");
         return missing;
     }
 }

@@ -1,90 +1,158 @@
 {
-  "info": {
-    "name": "EnumDayTask",
-    "description": "Auth flow collection (signup → verify → login) — dev-mode returns token on signup",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "version": { "major": 1, "minor": 0, "patch": 0 }
+  "collection": {
+    "info": {
+      "name": "EnumDay Task - Sample",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+      "version": "1.0.0",
+      "_postman_id": "enumday-sample-collection"
+    },
+    "item": [
+      {
+        "name": "Signup (returns verify token)",
+        "request": {
+          "method": "POST",
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+          },
+          "url": {
+            "raw": "{{baseUrl}}/v1/auth/signup",
+            "host": ["{{baseUrl}}"],
+            "path": ["v1","auth","signup"]
+          }
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.token) { pm.environment.set('verifyToken', json.token); }",
+                "pm.test('signup returned a token', () => pm.expect(json.token).to.not.be.undefined);",
+                "pm.test('status is 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Verify Email",
+        "request": {
+          "method": "POST",
+          "header": [
+            { "key": "Content-Type", "value": "application/json" },
+            { "key": "Authorization", "value": "Bearer {{verifyToken}}" }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"email\": \"{{email}}\"\n}"
+          },
+          "url": {
+            "raw": "{{baseUrl}}/v1/auth/verify-email",
+            "host": ["{{baseUrl}}"],
+            "path": ["v1","auth","verify-email"]
+          }
+        },
+        "event": []
+      },
+      {
+        "name": "Login (captures access + refresh)",
+        "request": {
+          "method": "POST",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+          },
+          "url": { "raw": "{{baseUrl}}/v1/auth/login", "host":["{{baseUrl}}"], "path":["v1","auth","login"] }
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.accessToken) pm.environment.set('accessToken', json.accessToken);",
+                "if (json.refreshToken) pm.environment.set('refreshToken', json.refreshToken);",
+                "pm.test('login returned accessToken', () => pm.expect(json.accessToken).to.not.be.undefined);",
+                "pm.test('login returned refreshToken', () => pm.expect(json.refreshToken).to.not.be.undefined);"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "View Profile (authenticated)",
+        "request": {
+          "method": "GET",
+          "header": [ { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+          "url": { "raw": "{{baseUrl}}/v1/profile/me", "host":["{{baseUrl}}"], "path":["v1","profile","me"] }
+        }
+      },
+      {
+        "name": "Update Profile (authenticated)",
+        "request": {
+          "method": "POST",
+          "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+          "body": { "mode":"raw", "raw": "{\n  \"statementOfPurpose\": \"My SOP from Postman\",\n  \"transcript\": \"transcript.pdf\"\n}" },
+          "url": { "raw": "{{baseUrl}}/v1/profile/me", "host":["{{baseUrl}}"], "path":["v1","profile","me"] }
+        }
+      },
+      {
+        "name": "Refresh (rotate)",
+        "request": {
+          "method": "POST",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": { "mode":"raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+          "url": { "raw": "{{baseUrl}}/v1/auth/refresh", "host":["{{baseUrl}}"], "path":["v1","auth","refresh"] }
+        },
+        "event": [ { "listen":"test", "script": { "exec": [
+          "const json = pm.response.json();",
+          "if (json.accessToken) pm.environment.set('accessToken', json.accessToken);",
+          "if (json.refreshToken) pm.environment.set('refreshToken', json.refreshToken);",
+          "pm.test('refresh rotated tokens', () => pm.expect(json.accessToken).to.not.be.undefined);",
+          "pm.test('refresh rotated tokens - refresh present', () => pm.expect(json.refreshToken).to.not.be.undefined);"
+        ] } } ]
+      },
+      {
+        "name": "Logout",
+        "request": {
+          "method": "POST",
+          "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+          "body": { "mode":"raw", "raw": "{ \"sessionId\": \"{{accessToken}}\" }" },
+          "url": { "raw": "{{baseUrl}}/v1/auth/logout", "host":["{{baseUrl}}"], "path":["v1","auth","logout"] }
+        }
+      },
+      {
+        "name": "Health",
+        "request": {
+          "method": "GET",
+          "url": { "raw": "{{baseUrl}}/.well-known/health", "host":["{{baseUrl}}"], "path":[".well-known","health"] }
+        }
+      }
+    ]
   },
-  "item": [
-    {
-      "name": "Signup (dev returns token)",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rd!\"\n}"
-        },
-        "url": { "raw": "{{baseUrl}}/v1/auth/signup", "host": ["{{baseUrl}}"], "path": ["v1","auth","signup"] }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('status is 200', () => pm.response.to.have.status(200));",
-              "const body = pm.response.json();",
-              "pm.test('has token or message', () => pm.expect(body).to.have.any.keys('token','message'));",
-              "// save token for verify (dev-mode returns token)",
-              "if (body.token) pm.environment.set('verifyToken', body.token);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Verify (use token from signup in Authorization header)",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Authorization", "value": "Bearer {{verifyToken}}" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"alice@example.com\"\n}"
-        },
-        "url": { "raw": "{{baseUrl}}/v1/auth/verify", "host": ["{{baseUrl}}"], "path": ["v1","auth","verify"] }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('verify status 200', () => pm.response.to.have.status(200));",
-              "const b = pm.response.json();",
-              "pm.test('message exists', () => pm.expect(b).to.have.property('message'));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Login (receive sessionId)",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"Passw0rd!\"\n}"
-        },
-        "url": { "raw": "{{baseUrl}}/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["v1","auth","login"] }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('login status 200', () => pm.response.to.have.status(200));",
-              "const body = pm.response.json();",
-              "pm.test('returns sessionId', () => pm.expect(body).to.have.property('sessionId'));",
-              "if (body.sessionId) pm.environment.set('sessionId', body.sessionId);"
-            ]
-          }
-        }
-      ]
-    }
-  ]
+  "environment": {
+    "id": "enumday-local-env",
+    "name": "EnumDay Local",
+    "values": [
+      { "key": "baseUrl", "value": "http://localhost:8080", "enabled": true },
+      { "key": "email", "value": "alice@example.com", "enabled": true },
+      { "key": "password", "value": "Passw0rd!", "enabled": true },
+      { "key": "verifyToken", "value": "", "enabled": true },
+      { "key": "accessToken", "value": "", "enabled": true },
+      { "key": "refreshToken", "value": "", "enabled": true }
+    ],
+    "_postman_variable_scope": "environment",
+    "_postman_exported_at": "2025-10-05T00:00:00Z",
+    "_postman_exported_using": "Postman/10.0.0"
+  },
+  "info": {
+    "name": "",
+    "schema": ""
+  },
+  "item": []
 }

@@ -14,8 +14,9 @@ public class LogoutService {
 
     @Transactional
     public void logout(String sessionId) {
+
         AuthSession s = sessionRepo.findBySessionId(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("session not found"));
+                .orElseThrow(IllegalArgumentException::new);
         s.setRevoked(true);
         sessionRepo.save(s);
     }
