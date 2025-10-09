@@ -1,6 +1,6 @@
 package com.Semicolon.config;
 
-import com.Semicolon.Security.SessionAuthenticationFilter;
+import com.Semicolon.security.SessionAuthenticationFilter;
 import com.Semicolon.data.repositories.AuthSessionRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -58,12 +58,12 @@ public class SecurityConfig {
                 )
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .logout(logoutCfg -> logoutCfg
-                        .logoutUrl("/v1/auth/logout")
-                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
-                        .permitAll()
-                );
+                .httpBasic(AbstractHttpConfigurer::disable);
+//                .logout(logoutCfg -> logoutCfg
+//                        .logoutUrl("/v1/auth/logout")
+//                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
+//                        .permitAll()
+//                );
         http.addFilterBefore(new SessionAuthenticationFilter(sessionRepo),
                 UsernamePasswordAuthenticationFilter.class);
 

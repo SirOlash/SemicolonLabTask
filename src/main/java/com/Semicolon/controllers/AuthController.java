@@ -51,9 +51,9 @@ public class AuthController {
         }
 
         String token = authorization.substring(7).trim();
-        verificationService.verifyTokenForEmail(token, body.getEmail());
+        VerifyEmailResponse response = verificationService.verifyTokenForEmail(token, body.getEmail());
 
-        return ResponseEntity.ok(new VerifyEmailResponse("Email verified. You can now log in."));
+        return ResponseEntity.ok(response);
     }
 
 

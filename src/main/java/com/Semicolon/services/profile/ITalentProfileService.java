@@ -1,4 +1,4 @@
-package com.Semicolon.services.auth;
+package com.Semicolon.services.profile;
 
 import com.Semicolon.dto.request.TalentProfileRequest;
 import com.Semicolon.dto.response.TalentProfileResponse;

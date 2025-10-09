@@ -8,6 +8,7 @@ import com.Semicolon.data.repositories.TalentUserRepository;
 import com.Semicolon.dto.request.TalentProfileRequest;
 import com.Semicolon.dto.response.TalentProfileResponse;
 import com.Semicolon.exceptions.api.UserNotFoundException;
+import com.Semicolon.services.profile.TalentProfileServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

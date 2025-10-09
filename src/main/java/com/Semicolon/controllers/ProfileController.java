@@ -2,7 +2,7 @@ package com.Semicolon.controllers;
 
 import com.Semicolon.dto.request.TalentProfileRequest;
 import com.Semicolon.dto.response.TalentProfileResponse;
-import com.Semicolon.services.auth.ITalentProfileService;
+import com.Semicolon.services.profile.ITalentProfileService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;

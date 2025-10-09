@@ -19,10 +19,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorEnvelope> handleApi(ApiException ex) {
         String trace = "req_" + UUID.randomUUID();
-//        List<FieldDetail> details = null;
-//        if (ex.getDetails() instanceof List) {
-//            details = (List<FieldDetail>) ex.getDetails();
-//        }
 
         ErrorPayload payload = new ErrorPayload(
                 ex.getCode(),

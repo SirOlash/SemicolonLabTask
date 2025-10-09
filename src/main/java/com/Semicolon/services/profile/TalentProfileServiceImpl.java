@@ -1,4 +1,4 @@
-package com.Semicolon.services.auth;
+package com.Semicolon.services.profile;
 
 import com.Semicolon.data.models.TalentProfile;
 import com.Semicolon.data.models.TalentUser;
@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class TalentProfileServiceImpl implements ITalentProfileService{
+public class TalentProfileServiceImpl implements ITalentProfileService {
     private final TalentProfileRepository profileRepo;
     private final TalentUserRepository userRepo;
 

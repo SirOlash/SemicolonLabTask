@@ -18,7 +18,6 @@ public class ApiException extends RuntimeException{
         super(message);
         this.code = Objects.requireNonNull(code, "code required");
         this.status = Objects.requireNonNull(status, "status required");
-        // normalize details — do not allow null
         this.details = details == null ? List.of() : List.copyOf(details);
     }
 
